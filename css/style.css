@@ -1,0 +1,161 @@
+/* ── Reset & Base ─────────────────────────────────────── */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: 'Courier New', Courier, monospace;
+  color: #fff;
+  /* Prevent pull-to-refresh and bounce on mobile */
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ── Canvas ──────────────────────────────────────────── */
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* ── UI Overlay ──────────────────────────────────────── */
+#ui-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ── Screens ─────────────────────────────────────────── */
+.screen {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+.screen.active {
+  display: flex;
+  pointer-events: auto;
+}
+
+/* ── Start Screen ────────────────────────────────────── */
+#start-screen {
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 10;
+}
+
+.logo {
+  position: relative;
+  margin-bottom: 2rem;
+}
+
+.logo h1 {
+  font-size: clamp(4rem, 15vw, 10rem);
+  letter-spacing: 0.3em;
+  text-shadow:
+    0 0 20px rgba(255, 255, 255, 0.6),
+    0 0 60px rgba(255, 255, 255, 0.3);
+}
+
+/* Animated pong ball in logo */
+.logo-ball {
+  width: clamp(12px, 3vw, 24px);
+  height: clamp(12px, 3vw, 24px);
+  background: #fff;
+  border-radius: 50%;
+  position: absolute;
+  top: 50%;
+  left: -10%;
+  transform: translateY(-50%);
+  animation: logo-bounce 2s ease-in-out infinite;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+}
+
+@keyframes logo-bounce {
+  0%, 100% { left: -10%; top: 30%; }
+  25% { left: 40%; top: 10%; }
+  50% { left: 90%; top: 60%; }
+  75% { left: 50%; top: 80%; }
+}
+
+.prompt {
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  opacity: 0.8;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.controls-hint {
+  font-size: clamp(0.6rem, 2vw, 0.85rem);
+  opacity: 0.4;
+  margin-top: 1rem;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0.3; }
+}
+
+/* ── HUD ─────────────────────────────────────────────── */
+#hud {
+  pointer-events: none;
+  z-index: 5;
+}
+
+#hud.active {
+  pointer-events: none; /* HUD never captures clicks */
+}
+
+.score-display {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(2rem, 8vw, 5rem);
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+}
+
+.score-divider {
+  margin: 0 0.3em;
+  opacity: 0.4;
+}
+
+/* ── Game Over Screen ────────────────────────────────── */
+#gameover-screen {
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 10;
+}
+
+#gameover-screen h2 {
+  font-size: clamp(2.5rem, 10vw, 6rem);
+  letter-spacing: 0.15em;
+  margin-bottom: 0.5rem;
+  text-shadow:
+    0 0 20px rgba(255, 255, 255, 0.5),
+    0 0 40px rgba(255, 255, 255, 0.2);
+}
+
+#gameover-screen #gameover-subtitle {
+  font-size: clamp(0.9rem, 3vw, 1.3rem);
+  opacity: 0.6;
+  margin-bottom: 2rem;
+}

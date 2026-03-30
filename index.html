@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>PONG</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Game canvas — sized dynamically via JS -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- UI overlay layer for menus and scores -->
+  <div id="ui-overlay">
+    <!-- Start screen -->
+    <div id="start-screen" class="screen active">
+      <div class="logo">
+        <div class="logo-ball"></div>
+        <h1>PONG</h1>
+      </div>
+      <p class="prompt">Click to Start</p>
+      <p class="controls-hint">Mouse / Touch / Arrow Keys / WASD</p>
+    </div>
+
+    <!-- HUD (visible during gameplay) -->
+    <div id="hud" class="screen">
+      <div class="score-display">
+        <span id="player-score">0</span>
+        <span class="score-divider">:</span>
+        <span id="ai-score">0</span>
+      </div>
+    </div>
+
+    <!-- Game-over screen -->
+    <div id="gameover-screen" class="screen">
+      <h2 id="gameover-title">YOU WIN!</h2>
+      <p id="gameover-subtitle">Stage Complete</p>
+      <p class="prompt">Click to Play Again</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
