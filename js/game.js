@@ -74,8 +74,7 @@ export class Game {
     this.ui.updateStage(this.currentStage);
     this.ball.reset();
     this.particles.clear();
-    this.themeManager.currentStage = 1;
-    this.themeManager._initThemeBackground(1);
+    this.themeManager.applyTheme(1);
     this.state = STATE.PLAYING;
     this.ui.showScreen('playing');
   }
