@@ -97,10 +97,20 @@ html, body {
   75% { left: 50%; top: 80%; }
 }
 
+/* ── Pulse text (Click to Start / Click to Play Again) ── */
+.pulse-text {
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  animation: pulse-opacity 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-opacity {
+  0%, 100% { opacity: 1.0; }
+  50% { opacity: 0.5; }
+}
+
+/* Legacy .prompt kept for spacing */
 .prompt {
   font-size: clamp(1rem, 3vw, 1.5rem);
-  opacity: 0.8;
-  animation: pulse 1.5s ease-in-out infinite;
 }
 
 .controls-hint {
@@ -109,9 +119,76 @@ html, body {
   margin-top: 1rem;
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 0.8; }
-  50% { opacity: 0.3; }
+/* ── Difficulty Selector ─────────────────────────────── */
+.difficulty-selector {
+  display: flex;
+  gap: 0;
+  margin-top: 1.5rem;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.diff-btn {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: clamp(0.7rem, 2vw, 0.9rem);
+  padding: 0.4em 1.2em;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.diff-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.diff-btn.selected {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+/* ── Best Streak ─────────────────────────────────────── */
+.best-streak {
+  font-size: clamp(0.65rem, 2vw, 0.85rem);
+  opacity: 0.5;
+  margin-top: 1rem;
+}
+
+/* ── Credits Link ────────────────────────────────────── */
+.credits-link {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.35);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: clamp(0.6rem, 1.5vw, 0.75rem);
+  cursor: pointer;
+  margin-top: 1.5rem;
+  text-decoration: underline;
+  transition: color 0.2s;
+}
+
+.credits-link:hover {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* ── Credits Overlay ─────────────────────────────────── */
+#credits-overlay {
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 30;
+}
+
+.credits-content {
+  text-align: center;
+  font-size: clamp(0.9rem, 3vw, 1.3rem);
+  line-height: 2;
+}
+
+.credits-dismiss {
+  font-size: clamp(0.6rem, 2vw, 0.8rem);
+  opacity: 0.4;
+  margin-top: 1rem;
 }
 
 /* ── HUD ─────────────────────────────────────────────── */
@@ -240,6 +317,18 @@ html, body {
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
 }
 
+/* ── Champion Slide Animation ────────────────────────────── */
+#canvas-overlay.champion-slide {
+  animation: champion-slide-anim 3s ease-out forwards;
+}
+
+@keyframes champion-slide-anim {
+  0% { opacity: 0; transform: translate(-50%, -200%); }
+  15% { opacity: 1; transform: translate(-50%, -50%); }
+  80% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+}
+
 /* ── Canvas Zoom Pulse ──────────────────────────────────── */
 #gameCanvas.canvas-pulse {
   animation: canvas-zoom 0.3s ease-in-out;
@@ -249,4 +338,129 @@ html, body {
   0% { transform: scale(1); }
   50% { transform: scale(1.03); }
   100% { transform: scale(1); }
+}
+
+/* ── Pause Menu ──────────────────────────────────────────── */
+#pause-menu {
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 20;
+}
+
+.pause-title {
+  font-size: clamp(2.5rem, 10vw, 5rem);
+  letter-spacing: 0.2em;
+  margin-bottom: 2rem;
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+}
+
+.pause-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.pause-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+  padding: 0.6em 2em;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.2s;
+  min-width: 180px;
+}
+
+.pause-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Settings Panel (inside pause menu) ──────────────────── */
+.settings-panel {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1.5rem;
+}
+
+.settings-panel.open {
+  display: flex;
+}
+
+.settings-title {
+  font-size: clamp(1.2rem, 4vw, 1.8rem);
+  letter-spacing: 0.15em;
+  margin-bottom: 0.5rem;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: clamp(0.7rem, 2vw, 0.9rem);
+}
+
+.setting-row label {
+  min-width: 90px;
+  opacity: 0.7;
+}
+
+/* Volume slider */
+#volume-slider {
+  width: 120px;
+  accent-color: #fff;
+}
+
+#volume-value {
+  min-width: 28px;
+  text-align: right;
+  opacity: 0.6;
+}
+
+.settings-diff {
+  margin-top: 0;
+}
+
+/* ── Mobile Touch Indicator ──────────────────────────────── */
+.touch-indicator {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 25%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(1rem, 3vw, 1.4rem);
+  color: rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+  z-index: 6;
+  transition: opacity 0.5s;
+}
+
+.touch-indicator.visible {
+  display: block;
+}
+
+body.touched .touch-indicator {
+  opacity: 0;
+}
+
+/* ── Focus Outlines (keyboard accessibility) ─────────────── */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
+}
+
+/* ── Screen Reader Only ──────────────────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

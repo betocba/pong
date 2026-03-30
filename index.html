@@ -18,8 +18,21 @@
         <div class="logo-ball"></div>
         <h1>PONG</h1>
       </div>
-      <p class="prompt">Click to Start</p>
-      <p class="controls-hint">Mouse / Touch / Arrow Keys / WASD</p>
+      <p class="prompt pulse-text">Click to Start</p>
+      <p class="controls-hint">Mouse &middot; Touch &middot; Arrow Keys</p>
+
+      <!-- Difficulty selector -->
+      <div class="difficulty-selector" role="radiogroup" aria-label="Difficulty">
+        <button class="diff-btn" data-diff="easy">Easy</button>
+        <button class="diff-btn selected" data-diff="medium">Medium</button>
+        <button class="diff-btn" data-diff="hard">Hard</button>
+      </div>
+
+      <!-- Best score -->
+      <p id="best-streak" class="best-streak"></p>
+
+      <!-- Credits link -->
+      <button id="credits-btn" class="credits-link">Credits</button>
     </div>
 
     <!-- HUD (visible during gameplay) -->
@@ -42,9 +55,52 @@
     <div id="gameover-screen" class="screen">
       <h2 id="gameover-title">YOU WIN!</h2>
       <p id="gameover-subtitle">Stage Complete</p>
-      <p class="prompt">Click to Play Again</p>
+      <p class="prompt pulse-text">Click to Play Again</p>
     </div>
+
+    <!-- Pause menu overlay -->
+    <div id="pause-menu" class="screen">
+      <h2 class="pause-title">PAUSED</h2>
+      <div class="pause-buttons">
+        <button id="btn-resume" class="pause-btn">Resume</button>
+        <button id="btn-restart" class="pause-btn">Restart</button>
+        <button id="btn-settings" class="pause-btn">Settings</button>
+      </div>
+
+      <!-- Settings sub-panel (slides in) -->
+      <div id="settings-panel" class="settings-panel">
+        <h3 class="settings-title">Settings</h3>
+        <div class="setting-row">
+          <label for="volume-slider">SFX Volume</label>
+          <input type="range" id="volume-slider" min="0" max="100" value="80">
+          <span id="volume-value">80</span>
+        </div>
+        <div class="setting-row">
+          <label>Difficulty</label>
+          <div class="difficulty-selector settings-diff" role="radiogroup" aria-label="Difficulty">
+            <button class="diff-btn" data-diff="easy">Easy</button>
+            <button class="diff-btn selected" data-diff="medium">Medium</button>
+            <button class="diff-btn" data-diff="hard">Hard</button>
+          </div>
+        </div>
+        <button id="btn-settings-back" class="pause-btn">Back</button>
+      </div>
+    </div>
+
+    <!-- Credits overlay -->
+    <div id="credits-overlay" class="screen">
+      <div class="credits-content">
+        <p>Built with &#10084;&#65039; using HTML5 Canvas + Web Audio API</p>
+        <p class="credits-dismiss">Click anywhere to dismiss</p>
+      </div>
+    </div>
+
+    <!-- Mobile touch indicator -->
+    <div id="touch-indicator" class="touch-indicator">drag here &#8597;</div>
   </div>
+
+  <!-- Accessibility: live region for screen reader announcements -->
+  <div id="aria-status" aria-live="polite" class="sr-only"></div>
 
   <script type="module" src="js/main.js"></script>
 </body>

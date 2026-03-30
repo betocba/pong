@@ -3,6 +3,7 @@
 import { Game } from './game.js';
 import { Sound } from './sound.js';
 import { UI } from './ui.js';
+import { getSfxVolume } from './settings.js';
 
 // ── Canvas Setup ────────────────────────────────────────
 const canvas = document.getElementById('gameCanvas');
@@ -28,7 +29,11 @@ ui.showScreen('start');
 // ── Input Handling ──────────────────────────────────────
 
 // Click/tap to start or restart
-function handleActivation() {
+function handleActivation(e) {
+  // Don't start game if clicking inside pause menu, credits, or settings
+  if (e && e.target.closest('#pause-menu')) return;
+  if (e && e.target.closest('#credits-overlay')) return;
+
   // Init audio on first user gesture (browser requirement)
   sound.init();
 
@@ -39,14 +44,18 @@ function handleActivation() {
 
 document.addEventListener('click', handleActivation);
 document.addEventListener('touchstart', (e) => {
+  // Don't start if tapping UI buttons
+  if (e.target.closest('#pause-menu') || e.target.closest('#credits-overlay')) return;
+  if (e.target.closest('.diff-btn') || e.target.closest('.credits-link')) return;
+
   // Prevent duplicate click event on touch devices
   e.preventDefault();
-  handleActivation();
+  handleActivation(e);
 }, { passive: false });
 
 // Mouse control — player paddle tracks mouse Y
 document.addEventListener('mousemove', (e) => {
-  if (game.state === 'playing' || game.state === 'scored') {
+  if ((game.state === 'playing' || game.state === 'scored') && !game.paused) {
     game.player.targetY = e.clientY;
   }
 });
@@ -54,7 +63,7 @@ document.addEventListener('mousemove', (e) => {
 // Touch control — player paddle tracks touch Y
 document.addEventListener('touchmove', (e) => {
   e.preventDefault();
-  if (game.state === 'playing' || game.state === 'scored') {
+  if ((game.state === 'playing' || game.state === 'scored') && !game.paused) {
     game.player.targetY = e.touches[0].clientY;
   }
 }, { passive: false });
@@ -66,15 +75,32 @@ document.addEventListener('keydown', (e) => {
     case 'w':
     case 'W':
       e.preventDefault();
-      game.player.moveUp = true;
-      game.player.targetY = null; // Keyboard overrides mouse
+      if (!game.paused) {
+        game.player.moveUp = true;
+        game.player.targetY = null; // Keyboard overrides mouse
+      }
       break;
     case 'ArrowDown':
     case 's':
     case 'S':
       e.preventDefault();
-      game.player.moveDown = true;
-      game.player.targetY = null;
+      if (!game.paused) {
+        game.player.moveDown = true;
+        game.player.targetY = null;
+      }
+      break;
+    case 'Escape':
+    case 'p':
+    case 'P':
+      e.preventDefault();
+      if (game.state === 'playing' || game.state === 'scored' || game.paused) {
+        // If settings panel is open, close it first
+        if (game.paused && ui.settingsPanel && ui.settingsPanel.classList.contains('open')) {
+          ui.hideSettingsPanel();
+        } else {
+          game.togglePause();
+        }
+      }
       break;
   }
 });
@@ -93,6 +119,42 @@ document.addEventListener('keyup', (e) => {
       break;
   }
 });
+
+// ── Pause Menu Buttons ──────────────────────────────────
+
+ui.btnResume.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.unpause();
+});
+
+ui.btnRestart.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.restart();
+});
+
+ui.btnSettings.addEventListener('click', (e) => {
+  e.stopPropagation();
+  ui.showSettingsPanel();
+});
+
+ui.btnSettingsBack.addEventListener('click', (e) => {
+  e.stopPropagation();
+  ui.hideSettingsPanel();
+});
+
+// ── Volume change listener — update sound in real time ──
+document.addEventListener('volumechange', (e) => {
+  sound.setVolume(e.detail);
+});
+
+// Also sync volume slider when opening settings
+const volumeSlider = document.getElementById('volume-slider');
+if (volumeSlider) {
+  volumeSlider.addEventListener('input', () => {
+    const val = parseInt(volumeSlider.value, 10);
+    sound.setVolume(val);
+  });
+}
 
 // ── Resize Handling ─────────────────────────────────────
 window.addEventListener('resize', resizeCanvas);

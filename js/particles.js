@@ -1,7 +1,9 @@
 // particles.js — Particle system for trails, hits, and score effects
 
 // Max particles to prevent memory leaks
-const MAX_PARTICLES = 800;
+let MAX_PARTICLES = 800;
+const DEFAULT_MAX_PARTICLES = 800;
+const FIREWORK_MAX_PARTICLES = 1200;
 
 // Ghost ball config (stage 4+ visual effect)
 const GHOST_BALL_MIN_STAGE = 4;
@@ -299,13 +301,13 @@ export class ParticleSystem {
   }
 
   // Emit 2 ghost balls that diverge from the real ball (stage 4+ visual effect)
-  emitGhostBalls(x, y, vx, vy, theme) {
+  emitGhostBalls(x, y, vx, vy, theme, ballRadius) {
     if (this.particles.length >= MAX_PARTICLES - 2) return;
 
     const speed = Math.sqrt(vx * vx + vy * vy);
     const baseAngle = Math.atan2(vy, vx);
     const color = theme.primary;
-    const size = 8; // Approximate ball radius for visual
+    const size = ballRadius || 8;
 
     for (const sign of [-1, 1]) {
       const angle = baseAngle + sign * GHOST_DIVERGE_ANGLE;
@@ -364,6 +366,16 @@ export class ParticleSystem {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+  }
+
+  // Temporarily raise particle cap for firework cascades
+  raiseParticleCap() {
+    MAX_PARTICLES = FIREWORK_MAX_PARTICLES;
+  }
+
+  // Restore default particle cap
+  restoreParticleCap() {
+    MAX_PARTICLES = DEFAULT_MAX_PARTICLES;
   }
 
   // Clear all particles (on reset)

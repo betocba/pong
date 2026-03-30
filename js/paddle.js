@@ -1,5 +1,7 @@
 // paddle.js — Player and AI paddle logic
 
+import { getDifficultyMultiplier } from './settings.js';
+
 // AI difficulty configuration per stage
 const DIFFICULTY_CONFIGS = {
   1: { speedFactor: 0.55, deadZone: 15, reactionDelay: 3 },
@@ -95,10 +97,17 @@ export class Paddle {
     this._stage = 1;
   }
 
-  // Apply difficulty settings for the given stage
+  // Apply difficulty settings for the given stage, scaled by user difficulty
   setStage(stage) {
     this._stage = stage;
-    this._diffConfig = getDifficultyConfig(stage);
+    const base = getDifficultyConfig(stage);
+    const mult = getDifficultyMultiplier();
+
+    this._diffConfig = {
+      speedFactor: base.speedFactor * mult.speedFactor,
+      deadZone: base.deadZone,
+      reactionDelay: Math.max(0, base.reactionDelay + mult.reactionDelayOffset),
+    };
     this._reactionFrames = 0;
   }
 

@@ -4,6 +4,7 @@ import { Ball } from './ball.js';
 import { Paddle } from './paddle.js';
 import { ThemeManager } from './themes.js';
 import { ParticleSystem } from './particles.js';
+import { recordGameEnd } from './settings.js';
 
 // Game states
 const STATE = {
@@ -24,6 +25,12 @@ const PADDLE_SHRINK_FACTOR = 0.80;
 // Ghost ball visual effect config
 const GHOST_BALL_MIN_STAGE = 4;
 
+// Stage progress dots config
+const DOT_RADIUS = 5;
+const DOT_CURRENT_RADIUS = 7;
+const DOT_SPACING = 24;
+const DOT_Y_OFFSET = 18;
+
 export class Game {
   constructor(canvas, sound, ui) {
     this.canvas = canvas;
@@ -32,6 +39,7 @@ export class Game {
     this.ui = ui;
 
     this.state = STATE.IDLE;
+    this.paused = false;
     this.playerScore = 0;
     this.aiScore = 0;
     this.scorePauseTimer = 0;
@@ -75,6 +83,9 @@ export class Game {
       this.ball.speed *= scale;
     }
 
+    // Re-apply stage settings so paddle shrink persists after resize
+    this._applyStageSettings(this.currentStage);
+
     // Re-center ball if idle
     if (this.state === STATE.IDLE) {
       this.ball.x = this.canvas.width / 2;
@@ -86,6 +97,7 @@ export class Game {
     this.playerScore = 0;
     this.aiScore = 0;
     this.currentStage = 1;
+    this.paused = false;
     this.ui.updateScore(0, 0);
     this.ui.updateStage(this.currentStage);
     this.particles.clear();
@@ -104,6 +116,35 @@ export class Game {
 
     this.state = STATE.PLAYING;
     this.ui.showScreen('playing');
+    this.ui.announce('Game started. Stage 1.');
+  }
+
+  // Toggle pause state
+  togglePause() {
+    if (this.state !== STATE.PLAYING && this.state !== STATE.SCORED && !this.paused) return;
+
+    this.paused = !this.paused;
+    if (this.paused) {
+      this.ui.showPause();
+      this.ui.announce('Game paused.');
+    } else {
+      this.ui.hidePause();
+      this.ui.announce('Game resumed.');
+    }
+  }
+
+  // Unpause (called from Resume button)
+  unpause() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.ui.hidePause();
+    this.ui.announce('Game resumed.');
+  }
+
+  // Restart game (called from Restart button in pause menu)
+  restart() {
+    this.paused = false;
+    this.start();
   }
 
   // Apply all difficulty settings for a given stage
@@ -124,6 +165,12 @@ export class Game {
 
   // Main update — called each frame with delta time (capped at 60fps equivalent)
   update(timestamp) {
+    // Skip all updates while paused
+    if (this.paused) {
+      this.lastTime = timestamp; // Prevent dt spike when unpausing
+      return;
+    }
+
     if (this.lastTime === 0) this.lastTime = timestamp;
     // Delta in "frames" at 60fps — keeps physics frame-rate independent
     const rawDt = (timestamp - this.lastTime) / (1000 / 60);
@@ -175,7 +222,7 @@ export class Game {
       }
       this.particles.emitPaddleHit(this.ball, this.player, theme);
       if (this.currentStage >= GHOST_BALL_MIN_STAGE) {
-        this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme);
+        this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme, this.ball.radius);
       }
       // Nice save detection: ball hits edge of paddle (|hitPos| > 0.75)
       const paddleCenter = this.player.y + this.player.height / 2;
@@ -197,7 +244,7 @@ export class Game {
       }
       this.particles.emitPaddleHit(this.ball, this.ai, theme);
       if (this.currentStage >= GHOST_BALL_MIN_STAGE) {
-        this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme);
+        this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme, this.ball.radius);
       }
     }
 
@@ -214,11 +261,13 @@ export class Game {
         this.sound.playerScore(this.currentStage);
         this.particles.emitScore(this.canvas.width * 0.75, this.canvas.height / 2, theme);
         this.particles.emitScoreBurst(this.canvas.width * 0.75, this.canvas.height / 2, burstCount, theme);
+        this.ui.announce(`Player scores. ${this.playerScore} to ${this.aiScore}.`);
       } else {
         this.aiScore++;
         this.sound.opponentScore(this.currentStage);
         this.particles.emitScore(this.canvas.width * 0.25, this.canvas.height / 2, theme);
         this.particles.emitScoreBurst(this.canvas.width * 0.25, this.canvas.height / 2, burstCount, theme);
+        this.ui.announce(`Opponent scores. ${this.playerScore} to ${this.aiScore}.`);
       }
 
       // Trigger screen flash
@@ -253,7 +302,11 @@ export class Game {
 
       // Champion mode: rapid theme cycling + cascade fireworks
       this.championMode = { active: true, frames: 0, totalFrames: 180 };
-      this.ui.showOverlay('CHAMPION!', '#ffd700', 3000);
+      this.ui.showOverlay('CHAMPION!', '#ffd700', 3000, 'champion-slide');
+      this.ui.announce('Champion! All 6 stages conquered!');
+
+      // Temporarily raise particle cap for firework cascade
+      this.particles.raiseParticleCap();
 
       // Emit massive firework cascade
       for (let i = 0; i < 200; i++) {
@@ -269,9 +322,13 @@ export class Game {
         }, delay * (1000 / 60));
       }
 
+      // Record stats
+      recordGameEnd(this.currentStage);
+
       // Delayed game-over screen after 4 seconds
       setTimeout(() => {
         this.championMode.active = false;
+        this.particles.restoreParticleCap();
         this.ui.showGameOver(true, this.currentStage, true);
       }, 4000);
       return;
@@ -282,6 +339,7 @@ export class Game {
     this.particles.emitConfetti(this.canvas.width, 100, [theme.primary, theme.secondary]);
     this.ui.showOverlay('STAGE CLEAR!', theme.primary, 1500);
     this.ui.pulseCanvas();
+    this.ui.announce(`Stage ${this.currentStage} cleared!`);
 
     // Advance to next stage after a brief delay for celebration
     setTimeout(() => {
@@ -317,8 +375,12 @@ export class Game {
     this.screenShake = { frames: 20, magnitude: 8 };
     this.desaturate = { frames: 60, current: 0 };
 
+    // Record stats: stages cleared = currentStage - 1
+    recordGameEnd(this.currentStage - 1);
+
     // Show overlay
     this.ui.showOverlay('STAGE LOST', '#ff3333', 1500);
+    this.ui.announce(`Stage ${this.currentStage} lost. Game over.`);
     this.ui.showGameOver(false, this.currentStage);
   }
 
@@ -334,7 +396,7 @@ export class Game {
       if (this.desaturate.frames >= 20) {
         this.desaturate.current = 100; // full desaturation
       } else {
-        // Fade back: 100 → 0 over last 20 frames
+        // Fade back: 100 -> 0 over last 20 frames
         this.desaturate.current = (this.desaturate.frames / 20) * 100;
       }
       const saturation = Math.round(100 - this.desaturate.current);
@@ -395,6 +457,9 @@ export class Game {
       }
     }
 
+    // M5: Stage progress dots
+    this._drawStageDots(ctx, w, theme);
+
     ctx.restore();
 
     // M4: Screen flash overlay — drawn AFTER restore so it covers full canvas
@@ -408,5 +473,44 @@ export class Game {
 
     // Reset filter after draw to prevent bleeding into next frame
     ctx.filter = 'none';
+  }
+
+  // Draw 6 stage progress dots at top-center
+  _drawStageDots(ctx, canvasWidth, theme) {
+    if (this.state === STATE.IDLE) return;
+
+    const totalWidth = (MAX_STAGE - 1) * DOT_SPACING;
+    const startX = (canvasWidth - totalWidth) / 2;
+    const y = DOT_Y_OFFSET;
+    const color = theme.primary;
+
+    for (let i = 1; i <= MAX_STAGE; i++) {
+      const x = startX + (i - 1) * DOT_SPACING;
+      const isCurrent = i === this.currentStage;
+      const isCompleted = i < this.currentStage;
+      const radius = isCurrent ? DOT_CURRENT_RADIUS : DOT_RADIUS;
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+
+      if (isCompleted) {
+        // Filled circle for completed
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.8;
+        ctx.fill();
+      } else if (isCurrent) {
+        // Filled + slightly larger for current
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 1.0;
+        ctx.fill();
+      } else {
+        // Hollow circle for remaining
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.4;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1.0;
+    }
   }
 }

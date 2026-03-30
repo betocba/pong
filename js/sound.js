@@ -1,5 +1,7 @@
 // sound.js — Procedural Web Audio API sound effects with per-theme character
 
+import { getSfxVolume } from './settings.js';
+
 // Wave type per stage (1-indexed, index 0 unused)
 const STAGE_WAVE = [
   null,
@@ -14,12 +16,22 @@ const STAGE_WAVE = [
 export class Sound {
   constructor() {
     this.ctx = null; // Created on first user gesture to satisfy browser policy
+    this.masterGain = null;
   }
 
   // Must be called from a user interaction event (click/touch)
   init() {
     if (this.ctx) return;
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.connect(this.ctx.destination);
+    this.setVolume(getSfxVolume());
+  }
+
+  // Set master volume (0-100)
+  setVolume(val) {
+    if (!this.masterGain) return;
+    this.masterGain.gain.value = Math.max(0, Math.min(1, val / 100));
   }
 
   // Get wave type for current stage
@@ -39,7 +51,7 @@ export class Sound {
     gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(this.ctx.currentTime);
     osc.stop(this.ctx.currentTime + duration);
   }
@@ -62,7 +74,7 @@ export class Sound {
     lfo.connect(lfoGain);
     lfoGain.connect(osc.frequency);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
 
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
@@ -89,7 +101,7 @@ export class Sound {
       gain.gain.setValueAtTime(volume, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + stepDur);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(start);
       osc.stop(start + stepDur);
     }
@@ -135,7 +147,7 @@ export class Sound {
         gain.gain.setValueAtTime(0.15, t + i * 0.1);
         gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.2);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.masterGain);
         osc.start(t + i * 0.1);
         osc.stop(t + i * 0.1 + 0.2);
       }
@@ -160,7 +172,7 @@ export class Sound {
         gain.gain.setValueAtTime(0.1, t + i * 0.12);
         gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.2);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.masterGain);
         osc.start(t + i * 0.12);
         osc.stop(t + i * 0.12 + 0.2);
       }
@@ -181,7 +193,7 @@ export class Sound {
       gain.gain.setValueAtTime(0.15, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(start);
       osc.stop(start + 0.25);
     });
@@ -201,7 +213,7 @@ export class Sound {
       gain.gain.setValueAtTime(0.1, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(start);
       osc.stop(start + 0.3);
     });
@@ -227,7 +239,7 @@ export class Sound {
       gain.gain.setValueAtTime(0.15, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(start);
       osc.stop(start + 0.2);
     });
@@ -247,7 +259,7 @@ export class Sound {
       gain.gain.setValueAtTime(0.18, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.masterGain);
       osc.start(start);
       osc.stop(start + 0.3);
     });
@@ -266,7 +278,7 @@ export class Sound {
     gain.gain.setValueAtTime(0.12, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(t);
     osc.stop(t + 0.4);
   }
