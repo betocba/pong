@@ -5,10 +5,10 @@
 - [x] M2 — Themes Engine ✅ QA PASS
 - [x] M3 — Difficulty Scaling ✅ QA PASS
 - [x] M4 — Celebrations & Juice ✅ QA PASS
-- [ ] M5 — Polish & UX
+- [x] M5 — Polish & UX ✅ QA PASS
 
 ## Current Phase
-DEV: Building M5
+✅ COMPLETE — All milestones shipped
 
 ## QA Feedback Log
 _(populated after each QA pass)_

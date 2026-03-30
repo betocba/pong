@@ -1,0 +1,11 @@
+## M5 QA Complete — PASS
+
+All 22 checks pass:
+
+- **4 prior QA fixes** — all resolved (resize paddle shrink, ghost ball radius, champion slide animation, firework particle cap)
+- **14 new M5 features** — all implemented correctly (pulse text, difficulty selector, settings.js, paddle difficulty multiplier, masterGain audio routing, pause menu, ESC/P toggle, settings panel with real-time volume, localStorage stats, mobile touch indicator, stage dots, credits overlay, aria-live announcements, focus outlines)
+- **4 regression areas** — M1-M4 features all intact
+
+**3 non-blocking concerns:** gamesPlayed not displayed on start screen, redundant volume slider binding, mid-game difficulty change deferred to next stage.
+
+Report saved to `logs/qa-m5-report.md`. The game is ready to ship.

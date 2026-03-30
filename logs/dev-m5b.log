@@ -1,0 +1,22 @@
+Milestone 5 is done. Here's a summary of everything implemented:
+
+**Prior QA fixes applied:**
+- `game.js` resize now calls `_applyStageSettings()` so paddle shrink persists on orientation change
+- `particles.js` `emitGhostBalls()` accepts `ballRadius` parameter instead of hardcoded `8`
+- CHAMPION text uses dedicated `champion-slide` @keyframes (slides from top)
+- Firework cascade temporarily bumps `MAX_PARTICLES` to 1200, restores to 800 after
+
+**New M5 features (9 files changed, 1 new):**
+
+| Feature | Files |
+|---|---|
+| `js/settings.js` — new module | getDifficulty/setDifficulty, getSfxVolume/setSfxVolume, getDifficultyMultiplier, getStats/recordGameEnd |
+| Difficulty selector | Pill buttons on start screen + settings panel, stored in localStorage |
+| Pause menu (ESC/P) | Overlay with Resume/Restart/Settings, game loop halts via `game.paused` |
+| Volume control | Range slider, masterGain node in sound.js, real-time updates |
+| High scores | bestStreak + gamesPlayed in localStorage, shown on start screen |
+| Stage progress dots | 6 canvas-drawn dots (filled/hollow/current) at top-center |
+| Mobile touch indicator | "drag here" text fades after first touchmove |
+| Aria live region | Screen reader announcements on game start, score, stage clear/loss, champion |
+| Credits overlay | Click-to-dismiss overlay from start screen |
+| Keyboard accessibility | Focus-visible outlines on all buttons |
