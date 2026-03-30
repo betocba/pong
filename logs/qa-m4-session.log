@@ -1,0 +1,14 @@
+## M4 QA Complete — VERDICT: PASS
+
+All 6 M4 features verified against spec:
+
+1. **Score point burst** — `emitScoreBurst` emits 30-50 burst particles, screen flash {frames:3, alpha:0.35}, flash drawn after all elements
+2. **Stage clear celebration** — 100 confetti (rotating, 2s fade), STAGE CLEAR overlay, 8-note fanfare, canvas zoom-pulse
+3. **Stage lost effects** — shake ±8px/20 frames with save/restore, desaturate 0%→100% over 60 frames, filter reset to 'none', STAGE LOST red overlay
+4. **Champion finale** — theme cycling every 8 frames for 3s, firework launcher→sparks, CHAMPION text, 12-note fanfare, restart after 4s
+5. **Rally counter** — tracked/reset correctly, glow ramps at 5+, pitch = 400*(1+rally*0.04) capped 2x, toasts at 5/10/15
+6. **Nice save toast** — triggers at |hitPos|>0.75 on player paddle only, DOM #toast element, CSS slide+fade 1.2s
+
+**3 non-blocking concerns** noted in the report (CHAMPION uses scale instead of slide-from-top animation, firework particle cap may thin out the finale, desaturate filter scope slightly wide).
+
+Report saved to `logs/qa-m4-report.md`.

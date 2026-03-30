@@ -1,0 +1,13 @@
+M4 — Celebrations & Juice is built and committed. Here's what was implemented across 9 files:
+
+**1. Score point** — `emitScoreBurst()` fires 30-50 radial burst particles in theme colors + 3-frame screen flash at 0.35 alpha
+
+**2. Stage win** — 100 confetti particles (rotating rectangles with gravity), "STAGE CLEAR!" overlay, 8-note ascending fanfare, canvas zoom pulse CSS animation, 1.5s celebration pause before transition
+
+**3. Stage loss** — Screen shake (20 frames, ±8px via `ctx.translate`), desaturate filter (40 frames full → 20 frames fade-back), "STAGE LOST" overlay in red
+
+**4. Champion finale** — Rapid theme cycling every 8 frames for 3s, 200 staggered fireworks (launcher→explosion pattern, 20 sparks each), "CHAMPION!" gold overlay, 12-note grand fanfare, game-over screen after 4s
+
+**5. Combo rally** — `rallyCount` tracks consecutive bounces, ball glow increases at 5+, sound pitch ramps `baseFreq * (1 + rally * 0.04)` capped at 2x, milestone toasts at 5/10/15
+
+**6. Nice save** — Detects `|hitPos| > 0.75` on player paddle, shows CSS toast "NICE SAVE! 🏓" that slides down and fades
