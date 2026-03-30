@@ -1,0 +1,6 @@
+**M2 Recheck: FAIL**
+
+- **Bug #2 (starfield/matrix pop):** Fully fixed. Guards prevent regeneration of existing arrays during crossfade.
+- **Bug #1 (applyTheme API):** Partially fixed. The `applyTheme(stage)` method exists on ThemeManager, but `game.js:78` still calls `_initThemeBackground(1)` directly (along with manually setting `currentStage` on line 77). These two lines should be replaced with a single `this.themeManager.applyTheme(1)` call.
+
+Report saved to `logs/qa-m2-recheck.md`.

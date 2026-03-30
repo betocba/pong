@@ -1,12 +1,28 @@
 // ball.js — Ball physics, movement, and collision logic
 
+// Speed multiplier per stage: +10% per stage above 1
+const SPEED_PER_STAGE = 0.10;
+
+// Spin config
+const SPIN_MIN_STAGE = 3;
+const SPIN_FACTOR = 0.08;       // spin = hitPos * SPIN_FACTOR
+const MAX_VY_VX_RATIO = 2.0;    // clamp |vy/vx| to prevent runaway angles
+
 export class Ball {
   constructor(canvas) {
     this.canvas = canvas;
+    this.stage = 1;
+    this.spin = 0;
     this.reset();
   }
 
+  // Set current stage — affects speed multiplier and spin eligibility
+  setStage(stage) {
+    this.stage = stage;
+  }
+
   // Reset ball to center with a random-ish launch direction
+  // Speed multiplier is applied based on current stage
   reset() {
     this.x = this.canvas.width / 2;
     this.y = this.canvas.height / 2;
@@ -14,7 +30,13 @@ export class Ball {
 
     // Base speed scales with canvas width so gameplay feels consistent
     this.baseSpeed = this.canvas.width * 0.006;
-    this.speed = this.baseSpeed;
+
+    // Apply stage speed multiplier: +10% per stage above 1
+    const stageMultiplier = 1 + SPEED_PER_STAGE * (this.stage - 1);
+    this.speed = this.baseSpeed * stageMultiplier;
+
+    // Reset spin
+    this.spin = 0;
 
     // Launch toward a random side with slight vertical variation
     const angle = (Math.random() * Math.PI / 4) - Math.PI / 8; // ±22.5°
@@ -30,6 +52,15 @@ export class Ball {
     const SUBSTEPS = 3;
     const subDt = dt / SUBSTEPS;
     let wallHit = false;
+
+    // Apply spin as a subtle curve (stage 3+)
+    if (this.stage >= SPIN_MIN_STAGE && this.spin !== 0) {
+      this.vy += this.spin * dt;
+
+      // Clamp vy to prevent runaway angles
+      const maxVy = Math.abs(this.vx) * MAX_VY_VX_RATIO;
+      this.vy = Math.max(-maxVy, Math.min(maxVy, this.vy));
+    }
 
     for (let i = 0; i < SUBSTEPS; i++) {
       this.x += this.vx * subDt;
@@ -84,11 +115,17 @@ export class Ball {
       const angle = hitPos * maxAngle;
 
       // Slightly increase speed each hit for escalating tension
+      // Stage multiplier is already baked into this.speed from reset()
       this.speed = Math.min(this.speed * 1.03, this.baseSpeed * 2.0);
 
       const dir = isLeftPaddle ? 1 : -1;
       this.vx = Math.cos(angle) * this.speed * dir;
       this.vy = Math.sin(angle) * this.speed;
+
+      // Apply spin based on hit position (stage 3+)
+      if (this.stage >= SPIN_MIN_STAGE) {
+        this.spin = hitPos * SPIN_FACTOR;
+      }
 
       // Push ball out of paddle to prevent double-hit
       if (isLeftPaddle) {

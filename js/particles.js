@@ -3,6 +3,11 @@
 // Max particles to prevent memory leaks
 const MAX_PARTICLES = 500;
 
+// Ghost ball config (stage 4+ visual effect)
+const GHOST_BALL_MIN_STAGE = 4;
+const GHOST_DIVERGE_ANGLE = Math.PI / 18; // ±10 degrees
+const GHOST_LIFETIME_FRAMES = 30;         // 0.5s at 60fps
+
 // Particle types and their draw behaviors
 const PARTICLE_DRAW = {
   // Classic white dot
@@ -51,6 +56,20 @@ const PARTICLE_DRAW = {
     // Occasional corruption: shift position randomly
     const glitch = Math.random() > 0.9 ? (Math.random() - 0.5) * 6 : 0;
     ctx.fillRect(p.x - s / 2 + glitch, p.y - s / 2, s, s);
+  },
+
+  // Ghost ball — fading circle that mimics the real ball
+  ghost(ctx, p) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life * 0.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    // Bright core
+    ctx.globalAlpha = p.life * 0.3;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
+    ctx.fill();
   },
 };
 
@@ -159,6 +178,31 @@ export class ParticleSystem {
       color: theme.primary,
       type: theme.trailType,
     });
+  }
+
+  // Emit 2 ghost balls that diverge from the real ball (stage 4+ visual effect)
+  emitGhostBalls(x, y, vx, vy, theme) {
+    if (this.particles.length >= MAX_PARTICLES - 2) return;
+
+    const speed = Math.sqrt(vx * vx + vy * vy);
+    const baseAngle = Math.atan2(vy, vx);
+    const color = theme.primary;
+    const size = 8; // Approximate ball radius for visual
+
+    for (const sign of [-1, 1]) {
+      const angle = baseAngle + sign * GHOST_DIVERGE_ANGLE;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1.0,
+        decay: 1.0 / GHOST_LIFETIME_FRAMES,
+        size,
+        color,
+        type: 'ghost',
+      });
+    }
   }
 
   // Update all particles — remove dead ones

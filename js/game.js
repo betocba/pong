@@ -17,6 +17,13 @@ const WIN_SCORE = 7;
 const SCORE_PAUSE = 1.0; // seconds to pause after a point
 const MAX_STAGE = 6;
 
+// Paddle shrink config
+const PADDLE_SHRINK_STAGE = 5;   // stage 5+ triggers shrink
+const PADDLE_SHRINK_FACTOR = 0.80;
+
+// Ghost ball visual effect config
+const GHOST_BALL_MIN_STAGE = 4;
+
 export class Game {
   constructor(canvas, sound, ui) {
     this.canvas = canvas;
@@ -72,11 +79,31 @@ export class Game {
     this.currentStage = 1;
     this.ui.updateScore(0, 0);
     this.ui.updateStage(this.currentStage);
-    this.ball.reset();
     this.particles.clear();
     this.themeManager.applyTheme(1);
+
+    // Apply stage-specific settings
+    this._applyStageSettings(this.currentStage);
+    this.ball.reset();
+
     this.state = STATE.PLAYING;
     this.ui.showScreen('playing');
+  }
+
+  // Apply all difficulty settings for a given stage
+  _applyStageSettings(stage) {
+    // Ball speed multiplier is handled inside ball.reset() via ball.stage
+    this.ball.setStage(stage);
+
+    // AI difficulty
+    this.ai.setStage(stage);
+
+    // Player paddle shrink (stage 5+)
+    if (stage >= PADDLE_SHRINK_STAGE) {
+      this.player.height = this.player.defaultHeight * PADDLE_SHRINK_FACTOR;
+    } else {
+      this.player.height = this.player.defaultHeight;
+    }
   }
 
   // Main update — called each frame with delta time (capped at 60fps equivalent)
@@ -125,10 +152,16 @@ export class Game {
     if (this.ball.checkPaddleCollision(this.player)) {
       this.sound.paddleBounce(this.currentStage);
       this.particles.emitPaddleHit(this.ball, this.player, theme);
+      if (this.currentStage >= GHOST_BALL_MIN_STAGE) {
+        this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme);
+      }
     }
     if (this.ball.checkPaddleCollision(this.ai)) {
       this.sound.paddleBounce(this.currentStage);
       this.particles.emitPaddleHit(this.ball, this.ai, theme);
+      if (this.currentStage >= GHOST_BALL_MIN_STAGE) {
+        this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme);
+      }
     }
 
     // Check scoring
@@ -185,8 +218,11 @@ export class Game {
     this.aiScore = 0;
     this.ui.updateScore(0, 0);
     this.ui.updateStage(this.currentStage);
-    this.ball.reset();
     this.particles.clear();
+
+    // Apply new stage difficulty settings before resetting ball
+    this._applyStageSettings(this.currentStage);
+    this.ball.reset();
 
     this.state = STATE.PLAYING;
   }
