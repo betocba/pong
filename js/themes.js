@@ -80,6 +80,12 @@ export class ThemeManager {
     this.newStage = 1;
   }
 
+  // Public entry point for switching themes — sets stage and initializes background
+  applyTheme(stage) {
+    this.currentStage = stage;
+    this._initThemeBackground(stage);
+  }
+
   // Returns theme config for a given stage (1-indexed)
   getCurrentTheme(stage) {
     const idx = Math.max(0, Math.min(stage - 1, THEME_DEFS.length - 1));
@@ -119,8 +125,9 @@ export class ThemeManager {
   }
 
   // Initialize background elements when a theme is first applied
+  // Guards against regenerating arrays that were lazily created during crossfade
   _initThemeBackground(stage) {
-    if (stage === 5) {
+    if (stage === 5 && (!starfield || starfield.length === 0)) {
       // Generate 200 random starfield positions
       starfield = [];
       for (let i = 0; i < 200; i++) {
@@ -132,7 +139,7 @@ export class ThemeManager {
         });
       }
     }
-    if (stage === 6) {
+    if (stage === 6 && (!matrixColumns || matrixColumns.length === 0)) {
       // Initialize ~20 matrix columns
       const COLUMN_COUNT = 20;
       matrixColumns = [];

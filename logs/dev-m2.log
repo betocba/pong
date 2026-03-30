@@ -1,0 +1,19 @@
+M2 is complete. Here's what was built:
+
+**QA Fixes from M1:**
+- Ball velocity rescaled proportionally on window resize (`game.js:55-60`)
+- 3-substep physics loop to prevent tunneling (`ball.js:28-49`)
+- Fixed misleading comment in `paddle.js:50`
+
+**New Files:**
+- `js/themes.js` — ThemeManager with 6 stage themes, each with unique procedural background (scanlines, neon streaks, ocean waves, fire/ice split, starfield, matrix rain)
+- `js/particles.js` — ParticleSystem with 5 particle types (spark, bubble, ember, star, pixel), emitters for trail/paddle hit/wall bounce/score
+
+**Updated Files:**
+- `js/game.js` — Stage tracking (1-6), theme transitions (2-frame flash + 30-frame crossfade), particle integration, stage advancement on player round win
+- `js/ball.js` — Theme-colored glow
+- `js/paddle.js` — Accepts theme color param, split colors for Fire & Ice
+- `js/sound.js` — Per-stage wave types (square→sine+vibrato→triangle→sawtooth→pure sine→bit-crush), whoosh transition sound
+- `js/ui.js` — Stage indicator with flash animation, enhanced game over messages
+- `css/style.css` — Stage indicator styles + flash animation
+- `index.html` — Stage indicator element in HUD

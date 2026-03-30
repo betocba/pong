@@ -1,0 +1,11 @@
+## M2 QA Complete
+
+**VERDICT: FAIL** — 2 bugs to fix before sign-off.
+
+### Bugs found:
+
+1. **Missing `applyTheme()` method** (`themes.js`) — The spec requires a public `applyTheme()` on `ThemeManager`, but it doesn't exist. `game.js:78` works around this by calling the private `_initThemeBackground(1)` directly.
+
+2. **Starfield/matrix visual pop on transition end** (`themes.js:103-108`) — When transitioning to stage 5 or 6, background elements (stars, matrix columns) get lazily created during the crossfade, then `_initThemeBackground()` regenerates them with new random values at transition end, causing a visible jump.
+
+Both are straightforward fixes. Report saved to `logs/qa-m2-report.md`.
