@@ -24,24 +24,31 @@ export class Ball {
   }
 
   // Called each frame — move and bounce off top/bottom walls
-  // Returns 'top' or 'bottom' if wall bounce occurred, null otherwise
+  // Uses fixed substeps (2-3 per frame) to prevent tunneling at high speed
+  // Returns 'wall' if wall bounce occurred, null otherwise
   update(dt) {
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    const SUBSTEPS = 3;
+    const subDt = dt / SUBSTEPS;
+    let wallHit = false;
 
-    // Top/bottom wall bounce
-    if (this.y - this.radius <= 0) {
-      this.y = this.radius;
-      this.vy = Math.abs(this.vy);
-      return 'wall';
-    }
-    if (this.y + this.radius >= this.canvas.height) {
-      this.y = this.canvas.height - this.radius;
-      this.vy = -Math.abs(this.vy);
-      return 'wall';
+    for (let i = 0; i < SUBSTEPS; i++) {
+      this.x += this.vx * subDt;
+      this.y += this.vy * subDt;
+
+      // Top/bottom wall bounce
+      if (this.y - this.radius <= 0) {
+        this.y = this.radius;
+        this.vy = Math.abs(this.vy);
+        wallHit = true;
+      }
+      if (this.y + this.radius >= this.canvas.height) {
+        this.y = this.canvas.height - this.radius;
+        this.vy = -Math.abs(this.vy);
+        wallHit = true;
+      }
     }
 
-    return null;
+    return wallHit ? 'wall' : null;
   }
 
   // Check collision with a paddle and deflect.
@@ -104,10 +111,12 @@ export class Ball {
     return null;
   }
 
-  draw(ctx) {
+  // Draw ball with theme-appropriate glow color
+  draw(ctx, theme) {
+    const color = theme ? theme.primary : '#fff';
     ctx.save();
-    ctx.fillStyle = '#fff';
-    ctx.shadowColor = '#fff';
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
     ctx.shadowBlur = 15;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);

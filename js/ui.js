@@ -1,4 +1,14 @@
-// ui.js — Manages screen transitions and score display
+// ui.js — Manages screen transitions, score display, and stage indicator
+
+const THEME_NAMES = [
+  '', // 0 unused
+  'Classic Arcade',
+  'Neon City',
+  'Deep Ocean',
+  'Fire & Ice',
+  'Cosmos',
+  'Glitch Matrix',
+];
 
 export class UI {
   constructor() {
@@ -9,6 +19,7 @@ export class UI {
     this.aiScoreEl = document.getElementById('ai-score');
     this.gameoverTitle = document.getElementById('gameover-title');
     this.gameoverSubtitle = document.getElementById('gameover-subtitle');
+    this.stageEl = document.getElementById('stage-indicator');
   }
 
   // Show only the specified screen, hide all others
@@ -36,9 +47,29 @@ export class UI {
     this.aiScoreEl.textContent = aiScore;
   }
 
-  showGameOver(playerWon) {
-    this.gameoverTitle.textContent = playerWon ? 'YOU WIN!' : 'GAME OVER';
-    this.gameoverSubtitle.textContent = playerWon ? 'Stage Complete' : 'Try Again?';
+  // Update stage indicator text
+  updateStage(stage) {
+    if (!this.stageEl) return;
+    const name = THEME_NAMES[stage] || '';
+    this.stageEl.textContent = `Stage ${stage} — ${name}`;
+    // Flash the stage indicator briefly
+    this.stageEl.classList.remove('stage-flash');
+    // Force reflow to restart animation
+    void this.stageEl.offsetWidth;
+    this.stageEl.classList.add('stage-flash');
+  }
+
+  showGameOver(playerWon, stage = 1, isFinalWin = false) {
+    if (isFinalWin) {
+      this.gameoverTitle.textContent = 'CHAMPION!';
+      this.gameoverSubtitle.textContent = 'All 6 stages conquered!';
+    } else if (playerWon) {
+      this.gameoverTitle.textContent = 'YOU WIN!';
+      this.gameoverSubtitle.textContent = `Stage ${stage} Complete`;
+    } else {
+      this.gameoverTitle.textContent = 'GAME OVER';
+      this.gameoverSubtitle.textContent = `Defeated on Stage ${stage}`;
+    }
     this.showScreen('gameover');
   }
 }

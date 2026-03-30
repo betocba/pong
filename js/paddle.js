@@ -47,7 +47,7 @@ export class Paddle {
     if (this.moveUp) this.y -= this.speed * dt;
     if (this.moveDown) this.y += this.speed * dt;
 
-    // Mouse/touch — smoothly track target
+    // Mouse/touch — snap paddle directly to mouse target position
     if (this.targetY !== null) {
       this.y = this.targetY - this.height / 2;
     }
@@ -84,8 +84,8 @@ export class Paddle {
     this.clamp();
   }
 
-  draw(ctx) {
-    ctx.fillStyle = '#fff';
+  draw(ctx, color = '#fff') {
+    ctx.fillStyle = color;
 
     // Rounded rectangle for modern feel
     const r = this.width / 2;

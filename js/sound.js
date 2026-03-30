@@ -1,4 +1,15 @@
-// sound.js — Procedural Web Audio API sound effects (no external files)
+// sound.js — Procedural Web Audio API sound effects with per-theme character
+
+// Wave type per stage (1-indexed, index 0 unused)
+const STAGE_WAVE = [
+  null,
+  'square',    // Stage 1: Classic beep
+  'sine',      // Stage 2: Sine with vibrato
+  'triangle',  // Stage 3: Soft triangle
+  'sawtooth',  // Stage 4: Harsh sawtooth
+  'sine',      // Stage 5: Clean, spacey sine
+  'square',    // Stage 6: Distorted square (bit-crush applied separately)
+];
 
 export class Sound {
   constructor() {
@@ -9,6 +20,11 @@ export class Sound {
   init() {
     if (this.ctx) return;
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  // Get wave type for current stage
+  _waveForStage(stage) {
+    return STAGE_WAVE[stage] || 'square';
   }
 
   // Helper: play a tone at given frequency for given duration
@@ -28,49 +44,126 @@ export class Sound {
     osc.stop(this.ctx.currentTime + duration);
   }
 
+  // Stage 2 vibrato: sine with frequency modulation
+  _toneWithVibrato(freq, duration, volume = 0.15) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const lfo = this.ctx.createOscillator(); // Low-frequency oscillator for vibrato
+    const lfoGain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    lfo.type = 'sine';
+    lfo.frequency.value = 6; // 6Hz vibrato rate
+    lfoGain.gain.value = 15; // ±15Hz frequency wobble
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + duration);
+    lfo.stop(t + duration);
+  }
+
+  // Stage 6 bit-crush: alternate rapidly between two nearby frequencies
+  _toneBitCrush(freq, duration, volume = 0.12) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const STEP_COUNT = 8;
+    const stepDur = duration / STEP_COUNT;
+
+    for (let i = 0; i < STEP_COUNT; i++) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      // Alternate between freq and freq+30 for crushed sound
+      osc.frequency.value = i % 2 === 0 ? freq : freq + 30;
+      const start = t + i * stepDur;
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + stepDur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + stepDur);
+    }
+  }
+
+  // Play a themed tone — routes to the right synth for the stage
+  _themedTone(freq, duration, stage, volume = 0.15) {
+    if (stage === 2) {
+      this._toneWithVibrato(freq, duration, volume);
+    } else if (stage === 6) {
+      this._toneBitCrush(freq, duration, volume);
+    } else {
+      this._tone(freq, duration, this._waveForStage(stage), volume);
+    }
+  }
+
   // Short high beep — ball hits top/bottom wall
-  wallBounce() {
-    this._tone(600, 0.08, 'square', 0.1);
+  wallBounce(stage = 1) {
+    this._themedTone(600, 0.08, stage, 0.1);
   }
 
   // Slightly lower beep — ball hits a paddle
-  paddleBounce() {
-    this._tone(400, 0.1, 'square', 0.12);
+  paddleBounce(stage = 1) {
+    this._themedTone(400, 0.1, stage, 0.12);
   }
 
   // Ascending flourish — player scores a point
-  playerScore() {
+  playerScore(stage = 1) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    const wave = this._waveForStage(stage);
     [523, 659, 784].forEach((freq, i) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.15, t + i * 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.2);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(t + i * 0.1);
-      osc.stop(t + i * 0.1 + 0.2);
+      if (stage === 6) {
+        // Bit-crush variant for each note
+        setTimeout(() => this._toneBitCrush(freq, 0.15, 0.12), i * 100);
+      } else if (stage === 2) {
+        setTimeout(() => this._toneWithVibrato(freq, 0.2, 0.12), i * 100);
+      } else {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = wave;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, t + i * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t + i * 0.1);
+        osc.stop(t + i * 0.1 + 0.2);
+      }
     });
   }
 
   // Descending tone — opponent scores
-  opponentScore() {
+  opponentScore(stage = 1) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    const wave = this._waveForStage(stage);
     [400, 300, 200].forEach((freq, i) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.1, t + i * 0.12);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.2);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(t + i * 0.12);
-      osc.stop(t + i * 0.12 + 0.2);
+      if (stage === 6) {
+        setTimeout(() => this._toneBitCrush(freq, 0.15, 0.08), i * 120);
+      } else if (stage === 2) {
+        setTimeout(() => this._toneWithVibrato(freq, 0.2, 0.08), i * 120);
+      } else {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = wave;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.1, t + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t + i * 0.12);
+        osc.stop(t + i * 0.12 + 0.2);
+      }
     });
   }
 
@@ -112,5 +205,23 @@ export class Sound {
       osc.start(start);
       osc.stop(start + 0.3);
     });
+  }
+
+  // Whoosh sound for theme transition
+  themeTransition() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    // Sweep frequency from low to high for a "whoosh" effect
+    osc.frequency.setValueAtTime(200, t);
+    osc.frequency.exponentialRampToValueAtTime(1200, t + 0.3);
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.4);
   }
 }

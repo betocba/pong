@@ -1,0 +1,17 @@
+M1 core engine is built and committed. Here's what's in place:
+
+**8 files created:**
+- `index.html` — Canvas + UI overlay with start/HUD/game-over screens
+- `css/style.css` — Fullscreen responsive layout, animated logo, pulsing prompt
+- `js/main.js` — Entry point, canvas sizing, input (mouse/touch/keyboard), game loop
+- `js/game.js` — State machine (idle→playing→scored→gameover), collision orchestration
+- `js/ball.js` — Velocity, wall bounces, paddle deflection by hit zone, speed ramp
+- `js/paddle.js` — Player input (mouse/touch/keyboard), AI with delayed tracking
+- `js/sound.js` — Procedural Web Audio: wall beep, paddle beep, score flourish, win fanfare
+- `js/ui.js` — Screen transitions and score display
+
+**Self-review fixes applied:**
+- Removed DPR scaling that would have caused coordinate mismatches on HiDPI displays
+- Fixed mouse/touch input coordinates (were incorrectly DPR-multiplied)
+- Fixed ball draw double-render, now uses save/restore
+- AudioContext created only on user click (browser policy compliant)

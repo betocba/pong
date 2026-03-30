@@ -1,0 +1,19 @@
+## M1 QA Complete
+
+**Verdict: PASS** — No blocking bugs found.
+
+All 8 M1 requirements are correctly implemented:
+- Fullscreen responsive canvas with resize handling
+- Player paddle with mouse, touch, and keyboard (ArrowUp/Down, W/S)
+- AI paddle with imperfect tracking (85% speed, midfield reaction delay, dead zone)
+- Ball physics with wall bounce and paddle hit-zone angle deflection
+- Scoring to 7 with HUD display
+- 6 procedural Web Audio sounds (wall, paddle, player score, opponent score, win, lose)
+- AudioContext deferred to first user gesture
+- Start screen and game-over screen with clean state transitions
+
+4 non-blocking concerns flagged — the two most important for M2 prep:
+1. **Mid-game resize** doesn't scale ball velocity/position (could cause surprise points on orientation change)
+2. **Ball tunneling** possible at max speed — will worsen when M3 adds speed scaling
+
+Report saved to `logs/qa-m1-report.md`.
