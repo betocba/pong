@@ -47,6 +47,15 @@ export class Game {
     this.particles = new ParticleSystem();
 
     this.lastTime = 0;
+
+    // M4: Celebration effect states
+    this.screenFlash = { frames: 0, alpha: 0 };
+    this.screenShake = { frames: 0, magnitude: 0 };
+    this.desaturate = { frames: 0, current: 0 };
+    this.rallyCount = 0;
+
+    // Champion mode: rapid theme cycling
+    this.championMode = { active: false, frames: 0, totalFrames: 180 }; // 3s at 60fps
   }
 
   // Called when canvas resizes — rebuild dimensions
@@ -81,6 +90,13 @@ export class Game {
     this.ui.updateStage(this.currentStage);
     this.particles.clear();
     this.themeManager.applyTheme(1);
+
+    // Reset M4 celebration states
+    this.screenFlash = { frames: 0, alpha: 0 };
+    this.screenShake = { frames: 0, magnitude: 0 };
+    this.desaturate = { frames: 0, current: 0 };
+    this.rallyCount = 0;
+    this.championMode = { active: false, frames: 0, totalFrames: 180 };
 
     // Apply stage-specific settings
     this._applyStageSettings(this.currentStage);
@@ -148,16 +164,37 @@ export class Game {
     // Emit ball trail particles each frame
     this.particles.emitTrail(this.ball, theme);
 
-    // Check paddle collisions
+    // Check paddle collisions — with rally + nice save tracking
     if (this.ball.checkPaddleCollision(this.player)) {
-      this.sound.paddleBounce(this.currentStage);
+      this.rallyCount++;
+      // Combo pitch ramp for rally >= 5
+      if (this.rallyCount >= 5) {
+        this.sound.paddleBounceCombo(this.currentStage, this.rallyCount);
+      } else {
+        this.sound.paddleBounce(this.currentStage);
+      }
       this.particles.emitPaddleHit(this.ball, this.player, theme);
       if (this.currentStage >= GHOST_BALL_MIN_STAGE) {
         this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme);
       }
+      // Nice save detection: ball hits edge of paddle (|hitPos| > 0.75)
+      const paddleCenter = this.player.y + this.player.height / 2;
+      const hitPos = (this.ball.y - paddleCenter) / (this.player.height / 2);
+      if (Math.abs(hitPos) > 0.75) {
+        this.ui.showToast('NICE SAVE! 🏓', 1200);
+      }
+      // Rally milestone announcements
+      if (this.rallyCount === 5 || this.rallyCount === 10 || this.rallyCount === 15) {
+        this.ui.showRallyText(this.rallyCount);
+      }
     }
     if (this.ball.checkPaddleCollision(this.ai)) {
-      this.sound.paddleBounce(this.currentStage);
+      this.rallyCount++;
+      if (this.rallyCount >= 5) {
+        this.sound.paddleBounceCombo(this.currentStage, this.rallyCount);
+      } else {
+        this.sound.paddleBounce(this.currentStage);
+      }
       this.particles.emitPaddleHit(this.ball, this.ai, theme);
       if (this.currentStage >= GHOST_BALL_MIN_STAGE) {
         this.particles.emitGhostBalls(this.ball.x, this.ball.y, this.ball.vx, this.ball.vy, theme);
@@ -167,15 +204,25 @@ export class Game {
     // Check scoring
     const scorer = this.ball.checkScore();
     if (scorer) {
+      // Reset rally counter on any point
+      this.rallyCount = 0;
+
+      // M4: Score burst particles + screen flash
+      const burstCount = 30 + Math.floor(Math.random() * 21); // 30-50
       if (scorer === 'player') {
         this.playerScore++;
         this.sound.playerScore(this.currentStage);
         this.particles.emitScore(this.canvas.width * 0.75, this.canvas.height / 2, theme);
+        this.particles.emitScoreBurst(this.canvas.width * 0.75, this.canvas.height / 2, burstCount, theme);
       } else {
         this.aiScore++;
         this.sound.opponentScore(this.currentStage);
         this.particles.emitScore(this.canvas.width * 0.25, this.canvas.height / 2, theme);
+        this.particles.emitScoreBurst(this.canvas.width * 0.25, this.canvas.height / 2, burstCount, theme);
       }
+
+      // Trigger screen flash
+      this.screenFlash = { frames: 3, alpha: 0.35 };
 
       this.ui.updateScore(this.playerScore, this.aiScore);
 
@@ -185,9 +232,7 @@ export class Game {
         return;
       }
       if (this.aiScore >= WIN_SCORE) {
-        this.state = STATE.GAMEOVER;
-        this.sound.lose();
-        this.ui.showGameOver(false, this.currentStage);
+        this._handleAIWin();
         return;
       }
 
@@ -199,32 +244,82 @@ export class Game {
 
   // Handle player winning a round — advance stage or game win
   _handlePlayerWin() {
+    const theme = this.themeManager.getCurrentTheme(this.currentStage);
+
     if (this.currentStage >= MAX_STAGE) {
-      // Beat all 6 stages — GAME WIN
+      // Beat all 6 stages — GRAND FINALE
       this.state = STATE.GAMEOVER;
-      this.sound.win();
-      this.ui.showGameOver(true, this.currentStage, true); // true = final win
+      this.sound.grandFinale();
+
+      // Champion mode: rapid theme cycling + cascade fireworks
+      this.championMode = { active: true, frames: 0, totalFrames: 180 };
+      this.ui.showOverlay('CHAMPION!', '#ffd700', 3000);
+
+      // Emit massive firework cascade
+      for (let i = 0; i < 200; i++) {
+        const delay = Math.floor(Math.random() * 120); // stagger over 2s
+        setTimeout(() => {
+          if (this.championMode.active) {
+            this.particles.emitFirework(
+              Math.random() * this.canvas.width,
+              this.canvas.height * 0.8 + Math.random() * this.canvas.height * 0.2,
+              theme
+            );
+          }
+        }, delay * (1000 / 60));
+      }
+
+      // Delayed game-over screen after 4 seconds
+      setTimeout(() => {
+        this.championMode.active = false;
+        this.ui.showGameOver(true, this.currentStage, true);
+      }, 4000);
       return;
     }
 
-    // Advance to next stage
-    const oldStage = this.currentStage;
-    this.currentStage++;
-    this.themeManager.startTransition(oldStage, this.currentStage);
-    this.sound.themeTransition();
+    // Stage win celebration: confetti + overlay + fanfare + zoom pulse
+    this.sound.stageFanfare();
+    this.particles.emitConfetti(this.canvas.width, 100, [theme.primary, theme.secondary]);
+    this.ui.showOverlay('STAGE CLEAR!', theme.primary, 1500);
+    this.ui.pulseCanvas();
 
-    // Reset scores for new round, keep playing
-    this.playerScore = 0;
-    this.aiScore = 0;
-    this.ui.updateScore(0, 0);
-    this.ui.updateStage(this.currentStage);
-    this.particles.clear();
+    // Advance to next stage after a brief delay for celebration
+    setTimeout(() => {
+      const oldStage = this.currentStage;
+      this.currentStage++;
+      this.themeManager.startTransition(oldStage, this.currentStage);
+      this.sound.themeTransition();
 
-    // Apply new stage difficulty settings before resetting ball
-    this._applyStageSettings(this.currentStage);
-    this.ball.reset();
+      // Reset scores for new round, keep playing
+      this.playerScore = 0;
+      this.aiScore = 0;
+      this.ui.updateScore(0, 0);
+      this.ui.updateStage(this.currentStage);
+      this.particles.clear();
 
-    this.state = STATE.PLAYING;
+      // Apply new stage difficulty settings before resetting ball
+      this._applyStageSettings(this.currentStage);
+      this.ball.reset();
+
+      this.state = STATE.PLAYING;
+    }, 1500);
+
+    // Pause game during celebration
+    this.state = STATE.GAMEOVER;
+  }
+
+  // Handle AI winning a stage — screen shake + desaturate
+  _handleAIWin() {
+    this.state = STATE.GAMEOVER;
+    this.sound.lose();
+
+    // Screen shake + desaturate effects
+    this.screenShake = { frames: 20, magnitude: 8 };
+    this.desaturate = { frames: 60, current: 0 };
+
+    // Show overlay
+    this.ui.showOverlay('STAGE LOST', '#ff3333', 1500);
+    this.ui.showGameOver(false, this.currentStage);
   }
 
   // Render everything
@@ -233,8 +328,45 @@ export class Game {
     const w = this.canvas.width;
     const h = this.canvas.height;
 
-    // Draw themed background (handles transitions internally)
-    this.themeManager.drawBackground(ctx, this.canvas);
+    // M4: Apply desaturate filter (frames > 0 means effect is active)
+    if (this.desaturate.frames > 0) {
+      this.desaturate.frames--;
+      if (this.desaturate.frames >= 20) {
+        this.desaturate.current = 100; // full desaturation
+      } else {
+        // Fade back: 100 → 0 over last 20 frames
+        this.desaturate.current = (this.desaturate.frames / 20) * 100;
+      }
+      const saturation = Math.round(100 - this.desaturate.current);
+      ctx.filter = `saturate(${saturation}%)`;
+    }
+
+    // M4: Apply screen shake offset
+    let shakeX = 0, shakeY = 0;
+    if (this.screenShake.frames > 0) {
+      shakeX = (Math.random() - 0.5) * 2 * this.screenShake.magnitude;
+      shakeY = (Math.random() - 0.5) * 2 * this.screenShake.magnitude;
+      this.screenShake.frames--;
+    }
+
+    ctx.save();
+    if (shakeX || shakeY) {
+      ctx.translate(shakeX, shakeY);
+    }
+
+    // M4: Champion mode — rapid theme cycling
+    if (this.championMode.active) {
+      this.championMode.frames++;
+      // Cycle through all 6 themes every 8 frames
+      const cycleStage = (Math.floor(this.championMode.frames / 8) % MAX_STAGE) + 1;
+      this.themeManager.drawBackground(ctx, this.canvas, cycleStage);
+      if (this.championMode.frames >= this.championMode.totalFrames) {
+        this.championMode.active = false;
+      }
+    } else {
+      // Draw themed background (handles transitions internally)
+      this.themeManager.drawBackground(ctx, this.canvas);
+    }
 
     // Center line (dashed) — use theme colors
     const theme = this.themeManager.getCurrentTheme(this.currentStage);
@@ -254,9 +386,27 @@ export class Game {
     this.player.draw(ctx, theme.primary);
     this.ai.draw(ctx, theme.primaryRight || theme.primary);
 
-    // Draw ball with themed trail (ball handles its own glow color)
+    // Draw ball with themed trail — add rally glow for combo >= 5
     if (this.state !== STATE.GAMEOVER) {
-      this.ball.draw(ctx, theme);
+      if (this.rallyCount >= 5) {
+        this.ball.draw(ctx, theme, this.rallyCount);
+      } else {
+        this.ball.draw(ctx, theme);
+      }
     }
+
+    ctx.restore();
+
+    // M4: Screen flash overlay — drawn AFTER restore so it covers full canvas
+    if (this.screenFlash.frames > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.screenFlash.alpha})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      this.screenFlash.frames--;
+    }
+
+    // Reset filter after draw to prevent bleeding into next frame
+    ctx.filter = 'none';
   }
 }

@@ -1,0 +1,9 @@
+M3 is done. Here's what was built across 4 files:
+
+**ball.js** — Stage-aware speed multiplier (+10%/stage) applied at `reset()`, spin property assigned on paddle hits (stage 3+), vy clamped to `|vy/vx| <= 2.0`
+
+**paddle.js** — `getDifficultyConfig(stage)` with 6-tier config (speedFactor, deadZone, reactionDelay), `setStage()` method, `predictBallY()` trajectory simulation for stage 6 AI
+
+**particles.js** — New `ghost` particle type (fading circle), `emitGhostBalls()` spawns 2 diverging ghost balls (±10°) that fade over 0.5s
+
+**game.js** — `_applyStageSettings()` orchestrates all difficulty changes per stage, player paddle shrinks 20% at stage 5+, ghost balls emitted on paddle hits at stage 4+

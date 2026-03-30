@@ -116,7 +116,12 @@ export class ThemeManager {
   }
 
   // Draw the themed background (includes transition handling)
-  drawBackground(ctx, canvas) {
+  // Optional overrideStage for champion mode rapid cycling
+  drawBackground(ctx, canvas, overrideStage) {
+    if (overrideStage) {
+      this._drawThemeBg(ctx, canvas, overrideStage, 1.0);
+      return;
+    }
     if (this.transitioning) {
       this._drawTransition(ctx, canvas);
       return;

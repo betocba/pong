@@ -1,0 +1,9 @@
+## M3 QA Complete — PASS ✅
+
+Report saved to `logs/qa-m3-report.md`.
+
+**All 7 requirement areas pass.** No bugs found. Three non-blocking concerns flagged for M5 polish:
+
+1. `predictBallY` doesn't account for spin (may be intentional — keeps stage 6 AI beatable)
+2. Ghost ball size hardcoded at 8px instead of reading ball.radius
+3. Paddle shrink lost on window resize during stage 5+

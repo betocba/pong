@@ -20,6 +20,11 @@ export class UI {
     this.gameoverTitle = document.getElementById('gameover-title');
     this.gameoverSubtitle = document.getElementById('gameover-subtitle');
     this.stageEl = document.getElementById('stage-indicator');
+    this.toastEl = document.getElementById('toast');
+    this.overlayEl = document.getElementById('canvas-overlay');
+    this.canvasEl = document.getElementById('gameCanvas');
+    this._toastTimer = null;
+    this._overlayTimer = null;
   }
 
   // Show only the specified screen, hide all others
@@ -57,6 +62,47 @@ export class UI {
     // Force reflow to restart animation
     void this.stageEl.offsetWidth;
     this.stageEl.classList.add('stage-flash');
+  }
+
+  // Show a CSS toast notification (slides down from top, fades out)
+  showToast(text, duration = 1200) {
+    if (!this.toastEl) return;
+    clearTimeout(this._toastTimer);
+    this.toastEl.textContent = text;
+    this.toastEl.classList.remove('toast-show');
+    void this.toastEl.offsetWidth; // force reflow
+    this.toastEl.classList.add('toast-show');
+    this._toastTimer = setTimeout(() => {
+      this.toastEl.classList.remove('toast-show');
+    }, duration);
+  }
+
+  // Show a canvas overlay text (e.g. STAGE CLEAR!, STAGE LOST) that fades out
+  showOverlay(text, color = '#fff', duration = 1500) {
+    if (!this.overlayEl) return;
+    clearTimeout(this._overlayTimer);
+    this.overlayEl.textContent = text;
+    this.overlayEl.style.color = color;
+    this.overlayEl.style.animationDuration = `${duration}ms`;
+    this.overlayEl.classList.remove('overlay-show');
+    void this.overlayEl.offsetWidth;
+    this.overlayEl.classList.add('overlay-show');
+    this._overlayTimer = setTimeout(() => {
+      this.overlayEl.classList.remove('overlay-show');
+    }, duration);
+  }
+
+  // Brief zoom pulse on the canvas element (scale 1 → 1.03 → 1 over 0.3s)
+  pulseCanvas() {
+    if (!this.canvasEl) return;
+    this.canvasEl.classList.remove('canvas-pulse');
+    void this.canvasEl.offsetWidth;
+    this.canvasEl.classList.add('canvas-pulse');
+  }
+
+  // Show rally count text
+  showRallyText(count) {
+    this.showToast(`${count} RALLY!`, 800);
   }
 
   showGameOver(playerWon, stage = 1, isFinalWin = false) {

@@ -1,7 +1,7 @@
 // particles.js — Particle system for trails, hits, and score effects
 
 // Max particles to prevent memory leaks
-const MAX_PARTICLES = 500;
+const MAX_PARTICLES = 800;
 
 // Ghost ball config (stage 4+ visual effect)
 const GHOST_BALL_MIN_STAGE = 4;
@@ -70,6 +70,40 @@ const PARTICLE_DRAW = {
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
     ctx.fill();
+  },
+
+  // Burst — fast-moving sparks that spread radially and fade quickly
+  burst(ctx, p) {
+    const s = p.size * (0.5 + p.life * 0.5);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+    ctx.fill();
+  },
+
+  // Confetti — rotating rectangles that fall and fade
+  confetti(ctx, p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle || 0);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    ctx.restore();
+  },
+
+  // Firework spark — bright dot with glow trail
+  firework(ctx, p) {
+    const s = p.size * p.life;
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
   },
 };
 
@@ -180,6 +214,90 @@ export class ParticleSystem {
     });
   }
 
+  // M4: Score burst — 30-50 fast radial sparks from scoring side
+  emitScoreBurst(x, y, count, theme) {
+    const colors = [theme.primary, theme.secondary, '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      if (this.particles.length >= MAX_PARTICLES) break;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2 + Math.random() * 5;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 10,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1.0,
+        decay: 1.0 / 30, // fade in ~0.5s at 60fps
+        size: 2 + Math.random() * 3,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        type: 'burst',
+      });
+    }
+  }
+
+  // M4: Confetti — rectangular rotating particles falling from top
+  emitConfetti(canvasW, count, themeColors) {
+    const colors = [...themeColors, '#ffd700', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      if (this.particles.length >= MAX_PARTICLES) break;
+      this.particles.push({
+        x: Math.random() * canvasW,
+        y: -10,
+        vx: (Math.random() - 0.5) * 2,
+        vy: 1 + Math.random() * 2,
+        life: 1.0,
+        decay: 1.0 / 120, // fade over ~2s
+        size: 4 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        type: 'confetti',
+        angle: Math.random() * Math.PI * 2,
+        angularVelocity: (Math.random() - 0.5) * 0.15,
+      });
+    }
+  }
+
+  // M4: Firework — shoots upward, explodes at peak into sparks
+  emitFirework(x, y, theme) {
+    if (this.particles.length >= MAX_PARTICLES) return;
+    const colors = [theme.primary, theme.secondary, '#ffd700', '#ffffff'];
+    // Launcher particle — moves upward then triggers explosion
+    this.particles.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: -(3 + Math.random() * 3),
+      life: 1.0,
+      decay: 1.0 / 40, // lives ~40 frames before exploding
+      size: 3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      type: 'firework',
+      isLauncher: true,
+      explodeColors: colors,
+    });
+  }
+
+  // Internal: explode a launcher into sparks
+  _explodeLauncher(p) {
+    const SPARK_COUNT = 20;
+    const colors = p.explodeColors || ['#fff'];
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      if (this.particles.length >= MAX_PARTICLES) break;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * 3;
+      this.particles.push({
+        x: p.x,
+        y: p.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1.0,
+        decay: 1.0 / 40,
+        size: 1.5 + Math.random() * 2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        type: 'firework',
+      });
+    }
+  }
+
   // Emit 2 ghost balls that diverge from the real ball (stage 4+ visual effect)
   emitGhostBalls(x, y, vx, vy, theme) {
     if (this.particles.length >= MAX_PARTICLES - 2) return;
@@ -207,16 +325,33 @@ export class ParticleSystem {
 
   // Update all particles — remove dead ones
   update(dt) {
+    const toExplode = [];
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= p.decay * dt;
 
+      // Confetti: apply gravity + rotation
+      if (p.type === 'confetti') {
+        p.vy += 0.02 * dt; // gravity
+        p.angle = (p.angle || 0) + (p.angularVelocity || 0) * dt;
+      }
+
+      // Firework launcher: explode when life drops below threshold
+      if (p.isLauncher && p.life <= 0.3) {
+        toExplode.push({ ...p });
+        p.life = 0; // kill the launcher
+      }
+
       // Remove dead particles to prevent memory leak
       if (p.life <= 0) {
         this.particles.splice(i, 1);
       }
+    }
+    // Explode launchers after iteration to avoid mutation during loop
+    for (const lp of toExplode) {
+      this._explodeLauncher(lp);
     }
   }
 

@@ -207,6 +207,52 @@ export class Sound {
     });
   }
 
+  // Paddle bounce with combo pitch ramp
+  paddleBounceCombo(stage = 1, rallyCount = 0) {
+    const pitchMult = Math.min(1 + rallyCount * 0.04, 2.0);
+    this._themedTone(400 * pitchMult, 0.1, stage, 0.12);
+  }
+
+  // Triumphant 8-note ascending fanfare — player wins a stage
+  stageFanfare() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const notes = [523, 587, 659, 698, 784, 880, 988, 1047];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const start = t + i * 0.1;
+      gain.gain.setValueAtTime(0.15, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.2);
+    });
+  }
+
+  // Grand 12-note ascending fanfare — player wins the whole game
+  grandFinale() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const notes = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988, 1047, 1175];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const start = t + i * 0.1;
+      gain.gain.setValueAtTime(0.18, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.3);
+    });
+  }
+
   // Whoosh sound for theme transition
   themeTransition() {
     if (!this.ctx) return;

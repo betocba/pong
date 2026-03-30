@@ -149,15 +149,24 @@ export class Ball {
   }
 
   // Draw ball with theme-appropriate glow color
-  draw(ctx, theme) {
+  // rallyCount >= 5 triggers enhanced glow effect
+  draw(ctx, theme, rallyCount = 0) {
     const color = theme ? theme.primary : '#fff';
     ctx.save();
     ctx.fillStyle = color;
     ctx.shadowColor = color;
-    ctx.shadowBlur = 15;
+    // Enhanced glow when rally is high
+    ctx.shadowBlur = rallyCount >= 5 ? 15 + rallyCount * 2 : 15;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
+    // Extra bright outer glow for combo rallies
+    if (rallyCount >= 5) {
+      ctx.globalAlpha = 0.3;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 }
